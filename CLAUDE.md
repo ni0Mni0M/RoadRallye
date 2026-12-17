@@ -23,7 +23,7 @@ tweaks can go straight to `main`.
 
 ## Project notes
 
-- Tests: `node --test tests/matching.test.js tests/wayhome.test.js tests/ranking.test.js tests/i18n.test.js`
+- Tests: `node --test tests/matching.test.js tests/wayhome.test.js tests/ranking.test.js tests/i18n.test.js tests/transit-function.test.js`
   and `python -m unittest discover -s tests`
 - Every text on the page comes from `web/lang/<code>.js` (English is `en.js`), looked up by key with
   `tr()` in app.js or `data-i18n` in index.html. A new or changed text goes into all eight lists;

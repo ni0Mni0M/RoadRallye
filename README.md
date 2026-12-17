@@ -140,7 +140,8 @@ Transitous is a free, community-run journey planner for open-source, non-commerc
 - show where the data comes from: the panel links to [transitous.org/sources](https://transitous.org/sources/).
 
 Live times only work when the site is opened through `open-site.bat`, because the lookup goes
-through the local server.
+through the local server, or on the hosted site (see "Hosting"), where a small Cloudflare function
+does the same job with the same cache and daily limit.
 
 ## Automatic updates
 
@@ -151,6 +152,40 @@ To change or remove it, open Task Scheduler, or in PowerShell:
 ```powershell
 Unregister-ScheduledTask -TaskName "Rally data update"
 ```
+
+## Hosting
+
+The site can also run online on Cloudflare Pages (free). This PC keeps scraping as before;
+`deploy-site.bat` uploads `web/` with the day's data, plus `functions/api/transit.js`, which
+answers the live train and bus searches the way `serve.py` does at home. For now it is meant as a
+private link: search engines are kept out (`web/robots.txt` and `web/_headers`).
+
+A `*.pages.dev` address is unlisted, not locked: anyone who has the link can open it. To limit it
+to chosen email addresses, put a Cloudflare Access application (Cloudflare Zero Trust, free for a
+small number of people) in front of the address.
+
+### Set up once
+
+Needs Node.js. In PowerShell, in this folder:
+
+1. Log in to Cloudflare (opens the browser; create a free account there first if needed):
+   `npx wrangler login`
+2. Create the project: `npx wrangler pages project create roadralley --production-branch main`
+3. Create the store for the live-times cache and daily count:
+   `npx wrangler kv namespace create TRANSIT`. Put the `id` it prints into `wrangler.toml`.
+4. Store your Transitous contact (the same as in `config.local.json`) as a secret. It stays at
+   Cloudflare and never reaches the browser:
+   `npx wrangler pages secret put TRANSITOUS_CONTACT --project-name roadralley`
+5. Upload: double-click `deploy-site.bat`. It prints the address, `https://roadralley.pages.dev`
+   or similar if that name is taken.
+
+### Every update
+
+Double-click `deploy-site.bat` after `update-data.bat`. To upload automatically every morning,
+`deploy-site.bat /nopause` can be added to the **Rally data update** task after the data update.
+
+Without the secret or the store the site still works; the way home then shows the rough
+estimate from the distance instead of live connections.
 
 ## Versions and trying out big changes
 
@@ -198,6 +233,9 @@ The rules for this are in `CLAUDE.md`.
 - `web/centers.js` lists the central station of each roadsurfer city, where the way home ends.
 - `web/app.js` draws the filters, the lists, and the Leaflet map.
 - `serve.py` serves the site and forwards train and bus searches to Transitous (`/api/transit`).
+  Online, `functions/api/transit.js` does that instead, keeping its cache and count in Cloudflare KV.
+- `web/vendor/leaflet/` is Leaflet 1.9.4 (the map library, BSD-2-Clause, see its `LICENSE`),
+  served with the site instead of from a CDN.
 
 All three are internal APIs, not documented ones, so they can change without notice. Vehicle details
 are only shown on the providers' booking pages.
@@ -205,7 +243,7 @@ are only shown on the providers' booking pages.
 ## Tests
 
 ```bat
-node --test tests/matching.test.js tests/wayhome.test.js tests/ranking.test.js
+node --test tests/matching.test.js tests/wayhome.test.js tests/ranking.test.js tests/i18n.test.js tests/transit-function.test.js
 python -m unittest discover -s tests
 ```
 

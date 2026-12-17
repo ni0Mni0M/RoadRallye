@@ -302,6 +302,7 @@
   "transit.noContact": "Gli orari in tempo reale richiedono il tuo contatto in config.local.json (vedi il README).",
   "transit.limit": "Il limite di ricerche in tempo reale di oggi è esaurito.",
   "transit.upstream": "Il servizio orari non ha risposto.",
+  "transit.unavailable": "Gli orari in tempo reale non sono disponibili su questo sito al momento.",
   "transit.none": "Nessun collegamento trovato nei due giorni dopo la riconsegna.",
   "transit.rough": "Il tempo è una stima approssimativa basata sulla distanza.",
   "transit.estimate": "Circa {range} in treno o autobus",

@@ -330,6 +330,7 @@
   "transit.noContact": "Rozkład na żywo wymaga twojego kontaktu w config.local.json (zobacz README).",
   "transit.limit": "Dzisiejszy limit zapytań na żywo został wyczerpany.",
   "transit.upstream": "Serwis rozkładów nie odpowiedział.",
+  "transit.unavailable": "Rozkład na żywo jest teraz niedostępny na tej stronie.",
   "transit.none": "Nie znaleziono połączeń w ciągu dwóch dni po zwrocie.",
   "transit.rough": "Czas to zgrubny szacunek na podstawie odległości.",
   "transit.estimate": "Ok. {range} pociągiem lub autobusem",

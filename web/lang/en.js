@@ -304,6 +304,7 @@
   "transit.noContact": "Live times need your contact in config.local.json (see the README).",
   "transit.limit": "Today's limit for live lookups is used up.",
   "transit.upstream": "The timetable service didn't answer.",
+  "transit.unavailable": "Live times aren't available on this site right now.",
   "transit.none": "No connections found in the two days after the drop-off.",
   "transit.rough": "The time is a rough estimate from the distance.",
   "transit.estimate": "About {range} by train or bus",

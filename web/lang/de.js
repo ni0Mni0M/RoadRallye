@@ -302,6 +302,7 @@
   "transit.noContact": "Live-Zeiten brauchen deinen Kontakt in config.local.json (siehe README).",
   "transit.limit": "Das heutige Limit für Live-Abfragen ist aufgebraucht.",
   "transit.upstream": "Der Fahrplandienst hat nicht geantwortet.",
+  "transit.unavailable": "Live-Zeiten sind auf dieser Seite gerade nicht verfügbar.",
   "transit.none": "In den zwei Tagen nach der Rückgabe wurden keine Verbindungen gefunden.",
   "transit.rough": "Die Zeit ist eine grobe Schätzung aus der Entfernung.",
   "transit.estimate": "Etwa {range} mit Zug oder Bus",

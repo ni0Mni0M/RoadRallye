@@ -302,6 +302,7 @@
   "transit.noContact": "Les horaires en direct ont besoin de votre contact dans config.local.json (voir le README).",
   "transit.limit": "La limite de recherches en direct du jour est atteinte.",
   "transit.upstream": "Le service d'horaires n'a pas répondu.",
+  "transit.unavailable": "Les horaires en direct ne sont pas disponibles sur ce site pour le moment.",
   "transit.none": "Aucune correspondance trouvée dans les deux jours suivant la restitution.",
   "transit.rough": "La durée est une estimation grossière d'après la distance.",
   "transit.estimate": "Environ {range} en train ou en bus",

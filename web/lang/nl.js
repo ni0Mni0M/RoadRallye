@@ -302,6 +302,7 @@
   "transit.noContact": "Live tijden hebben je contactgegevens in config.local.json nodig (zie de README).",
   "transit.limit": "De limiet voor live opvragingen van vandaag is bereikt.",
   "transit.upstream": "De dienstregelingsservice gaf geen antwoord.",
+  "transit.unavailable": "Live tijden zijn op deze site op dit moment niet beschikbaar.",
   "transit.none": "Geen verbindingen gevonden in de twee dagen na het inleveren.",
   "transit.rough": "De tijd is een ruwe schatting op basis van de afstand.",
   "transit.estimate": "Ongeveer {range} met trein of bus",

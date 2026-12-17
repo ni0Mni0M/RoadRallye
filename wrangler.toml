@@ -1,0 +1,12 @@
+# Cloudflare Pages settings for the hosted site, read by deploy-site.bat (npx wrangler pages deploy).
+# Setup steps: README, "Hosting".
+name = "roadralley"
+pages_build_output_dir = "./web"
+compatibility_date = "2026-11-01"
+
+# The 1-hour cache and the daily count of /api/transit (functions/api/transit.js).
+# Create it once with: npx wrangler kv namespace create TRANSIT
+# and put the id it prints here. The id is not a secret.
+[[kv_namespaces]]
+binding = "TRANSIT"
+id = "PUT-YOUR-KV-ID-HERE"

@@ -1,0 +1,15 @@
+# Response headers for the hosted site (Cloudflare Pages reads this file; it is never served).
+# The local server (serve.py) ignores it.
+#
+# Caching: Cloudflare Pages already sends "Cache-Control: public, max-age=0, must-revalidate" with
+# an ETag, so a browser checks every file on each visit and gets the new rally data the moment it
+# is uploaded. Nothing to add for that.
+#
+# X-Robots-Tag keeps search engines out while the site is a private link (with robots.txt).
+# Remove it, and allow them in robots.txt, when the site goes public.
+
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()

@@ -1,0 +1,3 @@
+# Private link phase: no search engines. Allow them when the site goes public.
+User-agent: *
+Disallow: /

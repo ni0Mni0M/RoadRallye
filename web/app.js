@@ -1704,12 +1704,13 @@
 
   const extLink = (url, text) => `<a class="book" href="${url}" target="_blank" rel="noopener">${text} ↗</a>`;
 
-  // Why live times are missing, by the reason serve.py gives.
+  // Why live times are missing, by the reason serve.py or the hosted function (functions/api/transit.js) gives.
   const TRANSIT_TROUBLE = {
     "no-server": "transit.noServer",
     "no-contact": "transit.noContact",
     limit: "transit.limit",
     upstream: "transit.upstream",
+    unavailable: "transit.unavailable",
   };
 
   let whDetailsOpen = false; // whether "Connection details" is slid out; kept while you switch connections and trips
