@@ -10,6 +10,9 @@ history/
 # Local editor and assistant settings
 .claude/
 
+# Wrangler's cache and temporary files (deploy-site.bat)
+.wrangler/
+
 __pycache__/
 *.tmp
 
