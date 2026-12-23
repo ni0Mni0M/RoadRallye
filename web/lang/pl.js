@@ -7,8 +7,8 @@
   else (self.RALLY_TEXTS = self.RALLY_TEXTS || {})[code] = texts;
 })("pl", {
   // Page and header
-  "page.title": "Podróże rajdowe",
-  "page.heading": "Podróże rajdowe",
+  "page.title": "RoadRallye",
+  "page.heading": "RoadRallye",
   "lang.button": "Język: {language}",
   "lang.menu": "Język",
   "theme.toDark": "Przełącz na ciemny motyw",

@@ -1,4 +1,4 @@
-# Rally trips
+# RoadRallye
 
 Finds trips made of one-way relocation rentals ("rallies") from roadsurfer, Imoova and Movacar, and shows
 them on a web page with a map that animates each trip. There are two kinds of trip:

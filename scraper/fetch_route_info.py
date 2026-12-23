@@ -29,7 +29,7 @@ import progress
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "web" / "data"
 CACHE_DIR = Path(__file__).resolve().parent / "cache"
-USER_AGENT = "RoadRalley/1.0 (route scenery for a personal rally planner)"
+USER_AGENT = "RoadRallye/1.0 (route scenery for a personal rally planner)"
 
 OSRM = "https://router.project-osrm.org/route/v1/driving/{a};{b}?overview=simplified&geometries=geojson"
 ELEVATION = "https://api.open-meteo.com/v1/elevation?latitude={lats}&longitude={lons}"

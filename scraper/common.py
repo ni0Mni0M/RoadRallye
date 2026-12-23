@@ -7,7 +7,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "rally-roundtrip-finder/1.0 (personal use; few requests per day)"
+USER_AGENT = "RoadRallye/1.0 (personal use; few requests per day)"
 
 
 class Client:

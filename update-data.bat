@@ -3,7 +3,7 @@ rem Downloads the current roadsurfer rallies and Imoova and Movacar relocations 
 rem then the route and weather data the destinations ranking needs.
 rem Pass /nopause when running it from Task Scheduler.
 cd /d "%~dp0"
-echo RoadRalley data update, %date% %time:~0,5%
+echo RoadRallye data update, %date% %time:~0,5%
 echo.
 python scraper\fetch_rallies.py
 if errorlevel 1 (

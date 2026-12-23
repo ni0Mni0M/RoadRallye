@@ -25,7 +25,7 @@ WEB_DIR = ROOT / "web"
 CONFIG = ROOT / "config.local.json"
 
 TRANSITOUS_PLAN = "https://api.transitous.org/api/v5/plan"
-APP_NAME = "RoadRalley/1.0"
+APP_NAME = "RoadRallye/1.0"
 CACHE_SECONDS = 3600
 # Transitous asks apps above about 720 trip searches a day to talk to them first; stay well below.
 DAILY_LIMIT = 300
@@ -119,7 +119,7 @@ def main():
     try:
         server = Server(("127.0.0.1", port), handler)
     except OSError:
-        print(f"Port {port} is already in use. Close the other RoadRalley window first.", file=sys.stderr)
+        print(f"Port {port} is already in use. Close the other RoadRallye window first.", file=sys.stderr)
         return 1
     with server:
         print(f"Serving {WEB_DIR} on http://localhost:{port} (Ctrl+C to stop)", flush=True)
