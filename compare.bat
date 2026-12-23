@@ -26,6 +26,6 @@ for /f "delims=" %%b in ('git -C "%~1" branch --show-current') do set "BRANCH=%%
 if "%LIST%"=="1" (
   echo !BRANCH!  http://localhost:%2/  %~1
 ) else (
-  start "RoadRalley !BRANCH! (port %2)" "%~1\open-site.bat" %2
+  start "RoadRallye !BRANCH! (port %2)" "%~1\open-site.bat" %2
 )
 exit /b 0

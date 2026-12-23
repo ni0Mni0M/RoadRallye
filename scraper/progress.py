@@ -180,7 +180,7 @@ def item(label, text, ok=True, stream=None):
 
 def demo():
     """A short made-up update, to see what the bars look like in this console."""
-    print("RoadRalley data update (demo, nothing is downloaded)\n")
+    print("RoadRallye data update (demo, nothing is downloaded)\n")
     with bar("roadsurfer") as b:
         for i in range(1, 101):
             b.update(i / 100, f"dates {i * 4}/400 · {i * 2} rallies")

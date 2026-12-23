@@ -1,6 +1,6 @@
 # Cloudflare Pages settings for the hosted site, read by deploy-site.bat (npx wrangler pages deploy).
 # Setup steps: README, "Hosting".
-name = "roadralley"
+name = "roadrallye"
 pages_build_output_dir = "./web"
 compatibility_date = "2026-11-01"
 
@@ -9,4 +9,4 @@ compatibility_date = "2026-11-01"
 # and put the id it prints here. The id is not a secret.
 [[kv_namespaces]]
 binding = "TRANSIT"
-id = "PUT-YOUR-KV-ID-HERE"
+id = "4b94faa1703f42cb808cc0e3f2d7777f"

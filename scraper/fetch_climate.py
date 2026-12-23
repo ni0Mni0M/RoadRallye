@@ -19,7 +19,7 @@ from pathlib import Path
 import progress
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "web" / "data"
-USER_AGENT = "RoadRalley/1.0 (seasonal ranking for a personal rally planner)"
+USER_AGENT = "RoadRallye/1.0 (seasonal ranking for a personal rally planner)"
 YEARS = (2024, 2025)
 URL = ("https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}"
        f"&start_date={YEARS[0]}-01-01&end_date={YEARS[-1]}-12-31"

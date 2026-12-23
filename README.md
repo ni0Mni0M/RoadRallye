@@ -1,4 +1,4 @@
-# Rally trips
+# RoadRallye
 
 Finds trips made of one-way relocation rentals ("rallies") from roadsurfer, Imoova and Movacar, and shows
 them on a web page with a map that animates each trip. There are two kinds of trip:
@@ -170,13 +170,13 @@ Needs Node.js. In PowerShell, in this folder:
 
 1. Log in to Cloudflare (opens the browser; create a free account there first if needed):
    `npx wrangler login`
-2. Create the project: `npx wrangler pages project create roadralley --production-branch main`
+2. Create the project: `npx wrangler pages project create roadrallye --production-branch main`
 3. Create the store for the live-times cache and daily count:
    `npx wrangler kv namespace create TRANSIT`. Put the `id` it prints into `wrangler.toml`.
 4. Store your Transitous contact (the same as in `config.local.json`) as a secret. It stays at
    Cloudflare and never reaches the browser:
-   `npx wrangler pages secret put TRANSITOUS_CONTACT --project-name roadralley`
-5. Upload: double-click `deploy-site.bat`. It prints the address, `https://roadralley.pages.dev`
+   `npx wrangler pages secret put TRANSITOUS_CONTACT --project-name roadrallye`
+5. Upload: double-click `deploy-site.bat`. It prints the address, `https://roadrallye.pages.dev`
    or similar if that name is taken.
 
 ### Every update

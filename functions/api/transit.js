@@ -8,7 +8,7 @@
 // Without either, it answers {"error": "unavailable"} and the page falls back to the rough estimate.
 
 const TRANSITOUS_PLAN = "https://api.transitous.org/api/v5/plan";
-const APP_NAME = "RoadRalley/1.0";
+const APP_NAME = "RoadRallye/1.0";
 const CACHE_SECONDS = 3600;
 // Transitous asks apps above about 720 trip searches a day to talk to them first; stay well below.
 // KV is only eventually consistent across Cloudflare's locations, so a busy day can go a little over.
