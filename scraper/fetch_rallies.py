@@ -181,6 +181,17 @@ def carry_first_seen(data, previous):
             r["first_seen"] = None
 
 
+def add_roadsurfer_vehicles(part, old, args):
+    """Look up the vans of the new roadsurfer rallies. Without them the rallies are saved all the same."""
+    try:
+        with progress.bar("roadsurfer vans") as bar:
+            looked_up = roadsurfer.add_vehicles(
+                Client(args.delay), part["rallies"], (old or {}).get("rallies", []), progress.say, args.locale, bar)
+            bar.done(f"{looked_up} rallies looked up")
+    except Exception as e:
+        print(f"roadsurfer vans incomplete: {e}", file=sys.stderr)
+
+
 def write_atomic(path, text):
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(text, encoding="utf-8")
@@ -216,6 +227,8 @@ def main():
                     part = fetch_source(name, Client(args.delay), args, progress.say, bar)
                     bar.done(f"{len(part['rallies'])} {unit}")
                 part["fetched_at"] = now
+                if name == "roadsurfer":
+                    add_roadsurfer_vehicles(part, old, args)
             except Exception as e:
                 print(f"{name} failed, keeping its previous data: {e}", file=sys.stderr)
                 failed.append(name)

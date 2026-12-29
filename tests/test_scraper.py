@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scraper"))
 import history  # noqa: E402
 import imoova  # noqa: E402
 import movacar  # noqa: E402
+import roadsurfer  # noqa: E402
 from common import Client  # noqa: E402
 from fetch_rallies import (  # noqa: E402
     drop_known_rallies, drop_listed_rallies, fill_countries, previous_part, use_depot_addresses,
@@ -82,6 +83,12 @@ class ToRallies(unittest.TestCase):
             [relocation("1", LAS_VEGAS, MIAMI, "2026-11-03", "2026-11-03", supplier=None)], today=date(2026, 11, 1)
         )
         self.assertNotIn("supplier", rallies[0])
+
+    def test_names_the_van(self):
+        listing = {**relocation("1", LAS_VEGAS, MIAMI, "2026-11-03", "2026-11-03"), "vehicle": {"name": "Class C RV"}}
+        self.assertEqual(imoova.to_rallies([listing], today=date(2026, 11, 1))[0]["vehicles"], [{"name": "Class C RV"}])
+        listing["vehicle"] = None
+        self.assertNotIn("vehicles", imoova.to_rallies([listing], today=date(2026, 11, 1))[0])
 
     def test_company_names_without_region(self):
         names = {
@@ -277,6 +284,25 @@ class Movacar(unittest.TestCase):
         rallies = movacar.to_rallies(offers, PRICES)
         self.assertEqual([(r["ref"], r["price"]) for r in rallies], [("2", 1.0)])
 
+    def test_names_the_van(self):
+        finca = offer("1", "1", "2", *WEEK)
+        finca["attributes"].update(make="FAMILY FINCA", model="VW Grand California 600 - VW Crafter 2", seats=4, sleeping=4)
+        self.assertEqual(movacar.to_rallies([finca], PRICES)[0]["vehicles"], [
+            {"name": "Family Finca", "base": "VW Grand California 600", "seats": 4, "beds": 4},
+        ])
+
+    def test_lists_every_van_at_the_same_price(self):
+        def van(id, name, price="12900-EUR"):
+            o = offer(id, "1", "2", *WEEK, price=price)
+            o["attributes"]["make"] = name
+            return o
+
+        def names(*offers):
+            return [v["name"] for v in movacar.to_rallies(offers, PRICES)[0]["vehicles"]]
+
+        self.assertEqual(names(van("1", "ROAD HOUSE"), van("2", "BEACH HOSTEL"), van("3", "ROAD HOUSE")), ["Road House", "Beach Hostel"])
+        self.assertEqual(names(van("1", "ROAD HOUSE"), van("2", "BEACH HOSTEL", "100-EUR")), ["Beach Hostel"])
+
     def test_company_comes_from_the_logo(self):
         for logo, expected in [
             ("roadsurfer.png", "roadsurfer"),
@@ -299,6 +325,71 @@ class Movacar(unittest.TestCase):
             "id": "movacar-5428", "provider": "movacar", "name": "Kastorf (near Lübeck)", "city": "Kastorf",
             "lat": 53.75, "lon": 10.56,
         })
+
+
+def found(name, **model):
+    """One van as roadsurfer's search returns it (only the fields the scraper reads)."""
+    return {"id": 1, "name": name, "model": {"id": 1, "name": name, **model}}
+
+
+class FakeClient:
+    """Answers each request with the next of `answers`; an exception is raised."""
+
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.urls = []
+
+    def fetch(self, url, headers=None):
+        self.urls.append(url)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def rally(start, end, **more):
+    return {"from": start, "to": end, "pickup": "2026-11-23", "return": "2026-11-30", **more}
+
+
+class RoadsurferVehicles(unittest.TestCase):
+    def add(self, client, rallies, previous=()):
+        return roadsurfer.add_vehicles(client, rallies, previous, log=lambda text: None)
+
+    def test_saves_every_van_offered(self):
+        client = FakeClient([
+            found("Road House", camper_type="box_van", subname="Peugeot / Fiat", seats=4, beds=4),
+            found("SURFER SUITE", camper_type="camper_van", subname=None, seats=4, beds=4),
+        ])
+        rallies = [rally(3, 20)]
+        self.assertEqual(self.add(client, rallies), 1)
+        self.assertEqual(rallies[0]["vehicles"], [
+            {"name": "Road House", "type": "box_van", "base": "Peugeot / Fiat", "seats": 4, "beds": 4},
+            {"name": "Surfer Suite", "type": "camper_van", "seats": 4, "beds": 4},
+        ])
+        self.assertIn("stations=%5B%5B3%2C20%5D%5D&range=%5B%222026-11-23%22%2C%222026-11-30%22%5D", client.urls[0])
+
+    def test_only_looks_up_rallies_without_a_van(self):
+        client = FakeClient([found("Beach Hostel")])
+        rallies = [rally(3, 20), rally(20, 3)]
+        previous = [rally(3, 20, vehicles=[{"name": "Road House"}]), rally(20, 3)]
+        self.assertEqual(self.add(client, rallies, previous), 1)
+        self.assertEqual([r["vehicles"] for r in rallies], [[{"name": "Road House"}], [{"name": "Beach Hostel"}]])
+
+    def test_goes_on_without_a_van_when_a_lookup_fails_or_finds_none(self):
+        rallies = [rally(1, 2), rally(2, 3), rally(3, 4)]
+        self.add(FakeClient(OSError("down"), [{"id": "2-3-empty", "available": 0}], [found("Beach Hostel")]), rallies)
+        self.assertEqual(["vehicles" in r for r in rallies], [False, False, True])
+
+    def test_rallies_without_a_van_are_no_failures(self):
+        rallies = [rally(1, n) for n in range(2, 12)]
+        empty = [{"id": "1-2-empty"}]
+        self.assertEqual(self.add(FakeClient(*[empty] * 10), rallies), 10)
+
+    def test_stops_when_every_lookup_fails(self):
+        client = FakeClient(*[OSError("down")] * 20)
+        with self.assertRaises(RuntimeError):
+            self.add(client, [rally(1, n) for n in range(2, 22)])
+        self.assertEqual(len(client.urls), roadsurfer.MAX_VEHICLE_FAILURES)
 
 
 HAMBURG = {"id": 3, "provider": "roadsurfer", "name": "Hamburg", "country": "DE", "lat": 53.63, "lon": 10.0}

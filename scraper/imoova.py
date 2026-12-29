@@ -35,6 +35,7 @@ query RelocationList($first: Int!, $page: Int, $regions: [Region!],
       booking_fee_amount
       currency
       supplier { id name }
+      vehicle { name }
       departureCity { id name state lat lng }
       deliveryCity { id name state lat lng }
     }
@@ -89,7 +90,7 @@ def to_rallies(relocations, today=None):
     """One rally per pickup day from today on. The same trip listed twice is kept once, the cheaper one.
 
     price is what the free days cost: the booking fee plus the daily rate (fuel, bond and extra days not included).
-    supplier is the rental company whose van it is.
+    supplier is the rental company whose van it is, vehicles its name ("Active Pop Top Select") as a list of one.
     """
     today = today or date.today()
     best = {}
@@ -111,6 +112,8 @@ def to_rallies(relocations, today=None):
             }
             if supplier:
                 rally["supplier"] = supplier
+            if (r.get("vehicle") or {}).get("name"):
+                rally["vehicles"] = [{"name": r["vehicle"]["name"]}]
             key = (rally["from"], rally["to"], rally["pickup"], rally["return"])
             if key not in best or rally["price"] < best[key]["price"]:
                 best[key] = rally

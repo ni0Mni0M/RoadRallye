@@ -773,6 +773,25 @@
     return `<div class="timeline" aria-hidden="true">${parts.join("")}</div>`;
   }
 
+  const VAN_TYPES = {
+    camper_van: () => tr("van.type.campervan"),
+    box_van: () => tr("van.type.boxVan"),
+    rv: () => tr("van.type.motorhome"),
+  };
+
+  // The vans a rally offers, one line each: "Road House · panel van · Peugeot / Fiat · 4 seats, 4 beds".
+  // Providers leave out what they don't say; Imoova only gives a name.
+  function vansHtml(r) {
+    return (r.vehicles || [])
+      .map((v, i) => {
+        const room = [v.seats && tr("count.seats", { n: v.seats }), v.beds && tr("count.beds", { n: v.beds })];
+        const type = VAN_TYPES[v.type];
+        const van = [v.name, type && type(), v.base, room.filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+        return `<span class="leg-van">${esc(i ? tr("van.or", { van }) : van)}</span>`;
+      })
+      .join("");
+  }
+
   // Imoova prices are the booking fee plus the daily rate for the free days; fuel, bond and extra days come on top.
   // Movacar prices are the rent for the included days; fuel, extra days and extra km come on top.
   function legHtml(kind, r) {
@@ -797,6 +816,7 @@
       `<span class="leg-route">${esc(a.name)} → ${esc(b.name)} · ${tr("count.days", { n: M.daysBetween(r.pickup, r.return) })}</span>` +
       `<span class="leg-source">${source}</span>` +
       "</span>" +
+      vansHtml(r) +
       "</div>" +
       book +
       "</div>"
