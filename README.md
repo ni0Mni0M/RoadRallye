@@ -47,8 +47,8 @@ hop finds more of them.
 Click a trip to see it animated on the map; **Play all** cycles through the list. Green is the
 first rally, orange a rally onward, and purple the rally back home, which only round trips have.
 The selected trip also shows **Along the way**: for each rally the road distance, driving time,
-countries, national parks and World Heritage sites passed, km by the sea or above 1,000 m and the
-highest point; for each stop, and for the place a one-way trip ends at, the typical weather in the
+countries, national parks and World Heritage sites passed, and km by the sea;
+for each stop, and for the place a one-way trip ends at, the typical weather in the
 month you're there; and the average driving
 time per day. The parks (triangles) and World Heritage sites (diamonds) are marked on the map. The
 map draws each rally as an arc, not the actual road, so the marks sit along the real road, not on the arc.
@@ -85,29 +85,28 @@ Each trip card also shows an estimated cost (roadsurfer's rally fee and insuranc
 listed price, plus diesel for the van), the
 kilometres a day you'd drive, and the countries on the way. **Lowest cost** sorts by it.
 
-## Destinations ranking
+## Destinations
 
-Switch from **Trips** to **Destinations** to rank stations instead of listing trips. It uses the
-same filters, so it answers "with my settings, where can I go?". **Where to go** ranks the places
+Switch from **Trips** to **Destinations** to list stations instead of trips. It uses the
+same filters, so it answers "with my settings, where can I go?". **Where to go** lists the places
 your trips take you to: where round trips stop between rallies, and for one-way trips also where
-they end. **Where to start** ranks the stations they start from.
+they end. **Where to start** lists the stations they start from.
 
-| Rank by | What it means |
+| Sort by | What comes first |
 | --- | --- |
-| Most trips | All matching trips to or through the station |
+| Cheapest trip | The lowest estimated cost of a trip there |
+| Warmest destination | The highest typical daily high in the month you'd arrive (2024–2025 average); sun and rainy days are shown with it |
+| Departing soonest | The earliest departure |
+| Farthest from home | The longest distance as the crow flies |
+| Most trips | The most matching trips to or through the station |
 | Longest stay | Most days there between rallies (round trips only) |
-| Most relaxed pace | Fewest km a day on its gentlest trip |
-| Farthest from home, Most countries | How far it takes you, and how many countries you cross |
-| Best weather | Warmth, sun and few rainy days in the month you'd arrive (2024–2025 average), as one score: how the station does on each of the three among the listed ones, averaged. The row shows the three figures |
-| Most scenic route | National parks, World Heritage sites, coast and mountains along the route, each shown |
-| Cheapest trip | The estimated cost of its cheapest trip |
-| New this week, Departing soonest | Rallies first seen in the last 7 days; the earliest departure |
-| Favourites first | Your starred stations on top |
-| Combined score | Pick several of the above; each station gets the average of its positions, with bars showing why |
+| New this week | The most trips with rallies first seen in the last 7 days |
+
+Every row shows the price of the cheapest trip, the temperature and the distance from home, whatever
+the list is sorted by. For the stations you start from it is only the price.
 
 Star a station to make it a favourite, tick it when you've been there, and filter by both. Click a
-station to see its trips. The scenic score adds 3 points per national park, 2 per World Heritage
-site and 1 per 20 km by the sea or above 1,000 m, and the row always lists what it found.
+station to see its trips.
 
 ## Way home
 
@@ -219,16 +218,16 @@ The rules for this are in `CLAUDE.md`.
   - `scraper/rates.py` reads the European Central Bank's daily euro rates for the other currencies
     in the data. If that fails, the rates from the last run are kept.
 - `scraper/fetch_route_info.py` works out, once per station pair, the road route (OSRM), the
-  countries crossed and the coast nearby (Natural Earth), height above sea level (Open-Meteo),
+  countries crossed and the coast nearby (Natural Earth),
   national parks (Wikidata) and World Heritage sites (OpenStreetMap) within 10 km. Parks and World
-  Heritage sites are only looked up in Europe, so North American routes score on coast and mountains only.
+  Heritage sites are only looked up in Europe.
   Each site is saved with the position of its part nearest the road, for the map. Saved as
   `web/data/routes.json`; downloads are cached in `scraper/cache/`. Routes saved before positions
   were kept get them from that cache on the next run (`--positions-only` does just that, no downloads).
 - `scraper/fetch_climate.py` saves typical monthly weather per station from Open-Meteo
   (`web/data/climate.json`).
 - `web/matching.js` chains rallies into one-way trips and round trips (distances use the stations' coordinates).
-- `web/ranking.js` turns those trips into per-station figures, costs and scenic scores.
+- `web/ranking.js` turns those trips into per-station figures and costs.
 - `web/wayhome.js` holds the way-home estimates and links; the car route is fetched in `app.js`.
 - `web/centers.js` lists the central station of each roadsurfer city, where the way home ends.
 - `web/app.js` draws the filters, the lists, and the Leaflet map.

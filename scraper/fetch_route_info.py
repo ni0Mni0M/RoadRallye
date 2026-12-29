@@ -3,7 +3,6 @@
 
 For each pair of stations connected by a rally (worked out once, then cached):
   road route         public OSRM server: distance, driving time and shape
-  mountains          Open-Meteo elevation API: highest point, km above 1,000 m
   countries crossed  Natural Earth 1:50m borders (public domain)
   coast              km within 5 km of the Natural Earth 1:50m coastline
   national parks     within 10 km (Wikidata, CC0)
@@ -32,17 +31,14 @@ CACHE_DIR = Path(__file__).resolve().parent / "cache"
 USER_AGENT = "RoadRallye/1.0 (route scenery for a personal rally planner)"
 
 OSRM = "https://router.project-osrm.org/route/v1/driving/{a};{b}?overview=simplified&geometries=geojson"
-ELEVATION = "https://api.open-meteo.com/v1/elevation?latitude={lats}&longitude={lons}"
 NE_BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 WIKIDATA = "https://query.wikidata.org/sparql"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 EUROPE_BBOX = "34,-11,72,40"  # south, west, north, east
 
 SAMPLE_KM = 5          # spacing of the points checked along each route
-ELEVATION_EVERY = 2    # elevation for every 2nd point, so every 10 km
 COAST_KM = 5
 POI_KM = 10
-MOUNTAIN_M = 1000
 
 PARKS_SPARQL = (
     "SELECT ?item ?itemLabel ?coord WHERE { ?item wdt:P31/wdt:P279* wd:Q46169; wdt:P625 ?coord; "
@@ -278,7 +274,7 @@ def load_pois(kind):
 
 # ---------- per route ----------
 
-def describe_route(a, b, refs, pause):
+def describe_route(a, b, refs):
     route = get_json(OSRM.format(a=f"{a['lon']},{a['lat']}", b=f"{b['lon']},{b['lat']}"))
     if route.get("code") != "Ok" or not route.get("routes"):
         raise RuntimeError(route.get("code", "no route"))
@@ -314,21 +310,11 @@ def describe_route(a, b, refs, pause):
                     if d <= POI_KM and (pid not in hits or d < hits[pid][0]):
                         hits[pid] = (d, name or pois[pid]["name"], lat, lon)
 
-    heights = []
-    elev_points = samples[::ELEVATION_EVERY]
-    for i in range(0, len(elev_points), 100):
-        chunk = elev_points[i:i + 100]
-        url = ELEVATION.format(lats=",".join(f"{p[0]:.4f}" for p in chunk), lons=",".join(f"{p[1]:.4f}" for p in chunk))
-        heights += [h for h in get_json(url).get("elevation", []) if h is not None]
-        time.sleep(pause / 4)
-
     return {
         "km": round(r["distance"] / 1000, 1),
         "min": round(r["duration"] / 60),
         "countries": crossed,
         "coastKm": coast_points * SAMPLE_KM,
-        "mountainKm": sum(1 for h in heights if h >= MOUNTAIN_M) * SAMPLE_KM * ELEVATION_EVERY,
-        "maxElevation": round(max(heights)) if heights else None,
         # [id, name, lat, lon]: the id tells the app when two legs pass the same site, the position
         # (of the part nearest the road) puts it on the map.
         "parks": sorted(site_entry(pid, *hit[1:]) for pid, hit in found["parks"].items()),
@@ -432,7 +418,7 @@ def main():
         for i, (a, b) in enumerate(todo, 1):
             bar.update((i - 1) / len(todo), f"{i}/{len(todo)} · {stations[a]['name']} – {stations[b]['name']}")
             try:
-                info = describe_route(stations[a], stations[b], refs, args.pause)
+                info = describe_route(stations[a], stations[b], refs)
             except Exception as e:
                 failures += 1
                 progress.say(f"  ! {stations[a]['name']} - {stations[b]['name']}: {e}")
