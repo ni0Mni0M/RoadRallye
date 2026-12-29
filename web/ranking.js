@@ -10,7 +10,7 @@
   const FRESH_DAYS = 7;
 
   // What makes a route scenic, and how much each thing counts. Always shown with its parts.
-  const SCENIC_WEIGHTS = { park: 3, unesco: 2, coastKm: 1 / 20, mountainKm: 1 / 20 };
+  const SCENIC_WEIGHTS = { park: 3, unesco: 2, coastKm: 1 / 20 };
 
   // better: which end of the scale wins. modes: which list it applies to. needs: extra data.
   // types: the kinds of trip it says something about (both when left out). A stay is the time
@@ -92,7 +92,6 @@
     const costParts = { feeLegs: 0, feeDays: 0, listedLegs: 0, listedRent: 0 };
     const hasNormal = typeof ctx.costs.normalDayPrice === "number" && typeof ctx.costs.oneWayFee === "number";
     let coastKm = 0;
-    let mountainKm = 0;
     let measured = true;
     const countries = [];
     const parks = new Map();
@@ -141,7 +140,6 @@
         addSites("park", info.parks);
         addSites("unesco", info.unesco);
         coastKm += info.coastKm;
-        mountainKm += info.mountainKm;
       } else {
         measured = false;
       }
@@ -156,8 +154,6 @@
         parks: info ? info.parks.map((p) => p[1]) : [],
         unesco: info ? info.unesco.map((p) => p[1]) : [],
         coastKm: info ? info.coastKm : null,
-        mountainKm: info ? info.mountainKm : null,
-        maxElevation: info && typeof info.maxElevation === "number" ? info.maxElevation : null,
       });
     }
     const drivingMin = legs.every((l) => l.drivingMin !== null) ? legs.reduce((s, l) => s + l.drivingMin, 0) : null;
@@ -183,10 +179,9 @@
       parks: [...parks.values()],
       unesco: [...unesco.values()],
       coastKm,
-      mountainKm,
       scenic: measured
         ? parks.size * SCENIC_WEIGHTS.park + unesco.size * SCENIC_WEIGHTS.unesco +
-          coastKm * SCENIC_WEIGHTS.coastKm + mountainKm * SCENIC_WEIGHTS.mountainKm
+          coastKm * SCENIC_WEIGHTS.coastKm
         : null,
       measured,
     };

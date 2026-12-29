@@ -43,12 +43,12 @@ const trips = M.findRoundTrips(
 
 // Stored once per pair, in the direction from the lower id to the higher one.
 const routes = {
-  "20-51": { km: 2300, countries: ["ES", "FR", "DE"], parks: [["Q1", "Park One"]], unesco: [["whc1", "Site One"]], coastKm: 0, mountainKm: 100 },
-  "6-20": { km: 2320, countries: ["DE", "FR", "ES"], parks: [["Q1", "Park One"]], unesco: [], coastKm: 0, mountainKm: 80 },
-  "20-22": { km: 1800, countries: ["ES", "FR", "DE"], parks: [], unesco: [], coastKm: 40, mountainKm: 0 },
-  "17-51": { km: 1900, countries: ["ES", "FR", "CH", "DE"], parks: [], unesco: [["whc2", "Site Two"]], coastKm: 60, mountainKm: 20 },
-  "3-17": { km: 1950, countries: ["DE", "FR", "ES"], parks: [], unesco: [], coastKm: 60, mountainKm: 0 },
-  "6-47": { km: 750, countries: ["DE", "NL", "BE"], parks: [], unesco: [], coastKm: 0, mountainKm: 0 },
+  "20-51": { km: 2300, countries: ["ES", "FR", "DE"], parks: [["Q1", "Park One"]], unesco: [["whc1", "Site One"]], coastKm: 0 },
+  "6-20": { km: 2320, countries: ["DE", "FR", "ES"], parks: [["Q1", "Park One"]], unesco: [], coastKm: 40 },
+  "20-22": { km: 1800, countries: ["ES", "FR", "DE"], parks: [], unesco: [], coastKm: 40 },
+  "17-51": { km: 1900, countries: ["ES", "FR", "CH", "DE"], parks: [], unesco: [["whc2", "Site Two"]], coastKm: 60 },
+  "3-17": { km: 1950, countries: ["DE", "FR", "ES"], parks: [], unesco: [], coastKm: 60 },
+  "6-47": { km: 750, countries: ["DE", "NL", "BE"], parks: [], unesco: [], coastKm: 0 },
 };
 const costs = { rallyFee: 129, insurancePerDay: 15, vanLitresPer100Km: 10, fuelPrice: 1.8 };
 const climate = {
@@ -97,7 +97,7 @@ test("countries come out in travel order, whichever way a route is stored", () =
 test("a site passed on two legs only counts once", () => {
   const f = R.tripFacts(madridHome(), { stations, routes, costs });
   assert.deepEqual(f.parks, ["Park One"]);
-  assert.equal(f.scenic, 1 * 3 + 1 * 2 + (180 / 20));
+  assert.equal(f.scenic, 1 * 3 + 1 * 2 + 40 / 20);
 });
 
 test("without route data distances are estimated and there is no scenic score", () => {
@@ -108,12 +108,12 @@ test("without route data distances are estimated and there is no scenic score", 
 });
 
 test("each leg keeps its own distance, countries and scenery, in travel order", () => {
-  const timed = Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, { ...v, min: 1200, maxElevation: 1400 }]));
+  const timed = Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, { ...v, min: 1200 }]));
   const f = R.tripFacts(madridHome(), { stations, routes: timed, costs });
   assert.equal(f.legs.length, 2);
   assert.deepEqual(f.legs[0], {
     from: 51, to: 20, km: 2300, measured: true, drivingMin: 1200, countries: ["DE", "FR", "ES"],
-    parks: ["Park One"], unesco: ["Site One"], coastKm: 0, mountainKm: 100, maxElevation: 1400,
+    parks: ["Park One"], unesco: ["Site One"], coastKm: 0,
   });
   assert.deepEqual(f.legs[1].countries, ["ES", "FR", "DE"]);
   assert.equal(f.drivingMin, 2400);
@@ -155,7 +155,7 @@ test("route keys put roadsurfer's numeric ids before Imoova's text ids", () => {
 test("countries come out in travel order between a roadsurfer station and an Imoova city", () => {
   const lisbon = { id: "imoova-9", name: "Lisbon", country: "PT", lat: 38.72, lon: -9.14 };
   const withLisbon = new Map([...stations, [lisbon.id, lisbon]]);
-  const r = { "20-imoova-9": { km: 630, countries: ["ES", "PT"], parks: [], unesco: [], coastKm: 0, mountainKm: 0 } };
+  const r = { "20-imoova-9": { km: 630, countries: ["ES", "PT"], parks: [], unesco: [], coastKm: 0 } };
   const leg = (from, to) => ({ from, to, pickup: "2026-11-03", return: "2026-11-06" });
   const there = R.tripFacts({ legs: [leg(20, "imoova-9")], totalDays: 3 }, { stations: withLisbon, routes: r, costs });
   const back = R.tripFacts({ legs: [leg("imoova-9", 20)], totalDays: 3 }, { stations: withLisbon, routes: r, costs });

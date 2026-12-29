@@ -47,8 +47,8 @@ hop finds more of them.
 Click a trip to see it animated on the map; **Play all** cycles through the list. Green is the
 first rally, orange a rally onward, and purple the rally back home, which only round trips have.
 The selected trip also shows **Along the way**: for each rally the road distance, driving time,
-countries, national parks and World Heritage sites passed, km by the sea or above 1,000 m and the
-highest point; for each stop, and for the place a one-way trip ends at, the typical weather in the
+countries, national parks and World Heritage sites passed, and km by the sea;
+for each stop, and for the place a one-way trip ends at, the typical weather in the
 month you're there; and the average driving
 time per day. The parks (triangles) and World Heritage sites (diamonds) are marked on the map. The
 map draws each rally as an arc, not the actual road, so the marks sit along the real road, not on the arc.
@@ -99,7 +99,7 @@ they end. **Where to start** ranks the stations they start from.
 | Most relaxed pace | Fewest km a day on its gentlest trip |
 | Farthest from home, Most countries | How far it takes you, and how many countries you cross |
 | Best weather | Warmth, sun and few rainy days in the month you'd arrive (2024–2025 average), as one score: how the station does on each of the three among the listed ones, averaged. The row shows the three figures |
-| Most scenic route | National parks, World Heritage sites, coast and mountains along the route, each shown |
+| Most scenic route | National parks, World Heritage sites and coast along the route, each shown |
 | Cheapest trip | The estimated cost of its cheapest trip |
 | New this week, Departing soonest | Rallies first seen in the last 7 days; the earliest departure |
 | Favourites first | Your starred stations on top |
@@ -107,7 +107,7 @@ they end. **Where to start** ranks the stations they start from.
 
 Star a station to make it a favourite, tick it when you've been there, and filter by both. Click a
 station to see its trips. The scenic score adds 3 points per national park, 2 per World Heritage
-site and 1 per 20 km by the sea or above 1,000 m, and the row always lists what it found.
+site and 1 per 20 km by the sea, and the row always lists what it found.
 
 ## Way home
 
@@ -184,9 +184,9 @@ The rules for this are in `CLAUDE.md`.
   - `scraper/rates.py` reads the European Central Bank's daily euro rates for the other currencies
     in the data. If that fails, the rates from the last run are kept.
 - `scraper/fetch_route_info.py` works out, once per station pair, the road route (OSRM), the
-  countries crossed and the coast nearby (Natural Earth), height above sea level (Open-Meteo),
+  countries crossed and the coast nearby (Natural Earth),
   national parks (Wikidata) and World Heritage sites (OpenStreetMap) within 10 km. Parks and World
-  Heritage sites are only looked up in Europe, so North American routes score on coast and mountains only.
+  Heritage sites are only looked up in Europe, so North American routes score on coast only.
   Each site is saved with the position of its part nearest the road, for the map. Saved as
   `web/data/routes.json`; downloads are cached in `scraper/cache/`. Routes saved before positions
   were kept get them from that cache on the next run (`--positions-only` does just that, no downloads).

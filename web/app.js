@@ -1075,7 +1075,6 @@
       f.parks.length && tr("count.parks", { n: f.parks.length }),
       f.unesco.length && tr("count.unesco", { n: f.unesco.length }),
       f.coastKm && tr("scenic.coast", { km: fmtKm(f.coastKm) }),
-      f.mountainKm && tr("scenic.mountains", { km: fmtKm(f.mountainKm) }),
     ].filter(Boolean);
     const names = [...f.parks, ...f.unesco];
     const route = esc(routeText(t));
@@ -2008,7 +2007,6 @@
     park: whIcon('<path d="M8 1.5 3.5 7.5h2.2L3 12h10L10.3 7.5h2.2zM8 12v2.5"/>'),
     unesco: whIcon('<path d="M2 5.5 8 2l6 3.5zM3.5 7.5V12M6.5 7.5V12M9.5 7.5V12M12.5 7.5V12M2 13.8h12"/>'),
     coast: whIcon('<path d="M1.5 6.2c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.3-1.2 3.4-.6M1.5 10.7c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.3-1.2 3.4-.6"/>'),
-    mountain: whIcon('<path d="M1.5 13 6 4.5l2.5 4.5L10 6.5l4.5 6.5z"/>'),
     pin: whIcon('<path d="M8 14.5S3.5 10 3.5 6.5a4.5 4.5 0 0 1 9 0C12.5 10 8 14.5 8 14.5z"/><circle cx="8" cy="6.5" r="1.5"/>'),
     temp: whIcon('<path d="M8 2a1.5 1.5 0 0 1 1.5 1.5v5.3a3 3 0 1 1-3 0V3.5A1.5 1.5 0 0 1 8 2z"/>'),
     sun: whIcon('<circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/>'),
@@ -2048,13 +2046,6 @@
       names("park", leg.parks, "count.parks", "along.parks");
       names("unesco", leg.unesco, "count.unesco", "along.unesco");
       if (leg.coastKm) items.push(alongItem("coast", fmtKm(leg.coastKm), tr("scenic.coast", { km: fmtKm(leg.coastKm) })));
-      const highest = leg.maxElevation !== null ? tr("along.highest", { n: leg.maxElevation }) : "";
-      if (leg.mountainKm) {
-        const above = tr("scenic.mountains", { km: fmtKm(leg.mountainKm) });
-        items.push(alongItem("mountain", fmtKm(leg.mountainKm), highest ? `${above} · ${highest}` : above));
-      } else if (highest) {
-        items.push(alongItem("mountain", `${num(leg.maxElevation)} m`, cap(highest)));
-      }
       if (NO_SITE_LOOKUP.has(a.country) || NO_SITE_LOOKUP.has(b.country)) {
         items.push(alongItem("info", "", cap(tr("along.europeOnly"))));
       }
