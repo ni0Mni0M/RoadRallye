@@ -144,8 +144,10 @@ does the same job with the same cache and daily limit.
 
 ## Automatic updates
 
-A Windows Task Scheduler task named **Rally data update** runs `update-data.bat /nopause` every
-day at 7:00 (or at the next startup if the PC was off). A console window shows while it runs.
+A Windows Task Scheduler task named **Rally data update** runs `update-online.bat /nopause` every
+day at 7:00 (or at the next startup if the PC was off). It updates the data in the main folder and
+then the site online (see "Every update" below). A console window shows while it runs; closing it
+stops the update.
 To change or remove it, open Task Scheduler, or in PowerShell:
 
 ```powershell
@@ -180,8 +182,13 @@ Needs Node.js. In PowerShell, in this folder:
 
 ### Every update
 
-Double-click `deploy-site.bat` after `update-data.bat`. To upload automatically every morning,
-`deploy-site.bat /nopause` can be added to the **Rally data update** task after the data update.
+`update-online.bat` does it all: it runs `update-data.bat` in the main folder (`..\RoadRalley`),
+copies the new data here and uploads the site. The scheduled task runs it every morning; double-click
+it to update in between. Without new rally data nothing is uploaded. Each run adds a line to
+`update-online.log`; if the upload keeps failing, log in again with `npx wrangler login`.
+
+It only uploads new data. Changes to the site itself go online once `main` is merged into `hosting`.
+To upload this folder as it is, double-click `deploy-site.bat`.
 
 Without the secret or the store the site still works; the way home then shows the rough
 estimate from the distance instead of live connections.

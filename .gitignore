@@ -10,6 +10,9 @@ history/
 # Local editor and assistant settings
 .claude/
 
+# One line per run of update-online.bat
+update-online.log
+
 # Wrangler's cache and temporary files (deploy-site.bat)
 .wrangler/
 
