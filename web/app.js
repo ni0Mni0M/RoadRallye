@@ -266,8 +266,7 @@
     oneWayFee: 250, // what dropping it off at another station costs on a normal rental (a rough guess)
     view: "trips",
     rankMode: "destinations",
-    rankBy: "trips",
-    combine: ["trips", "weather", "scenic"],
+    rankBy: "cost",
     onlyFavs: false,
     hideVisited: false,
   };
@@ -277,7 +276,7 @@
   const LEG_CHOICES = ["2", "2-3", "3"];
   const ONE_WAY_LEG_CHOICES = ["1", "1-2", "1-3"]; // one rally, or chains of up to 2 or 3
   const HOME_MODES = ["transit", "car"];
-  const RANK_CHOICES = [...Object.keys(R.METRICS), "favourites", "combined"];
+  const RANK_CHOICES = Object.keys(R.METRICS);
 
   function loadSettings() {
     let saved = {};
@@ -302,7 +301,6 @@
     if (!["trips", "destinations"].includes(s.view)) s.view = DEFAULTS.view;
     if (!["destinations", "starts"].includes(s.rankMode)) s.rankMode = DEFAULTS.rankMode;
     if (!RANK_CHOICES.includes(s.rankBy)) s.rankBy = DEFAULTS.rankBy;
-    s.combine = Array.isArray(s.combine) ? s.combine.filter((k) => R.METRICS[k]) : DEFAULTS.combine;
     s.onlyFavs = s.onlyFavs === true;
     s.hideVisited = s.hideVisited === true;
     // The dates are not remembered: every load starts with the next 60 days.
@@ -533,7 +531,7 @@
   ]);
   const RADIOS = ["tripType", "legs", "legsOneWay"]; // the segmented choices inside the filter form
   // Chosen outside the filter form (view switch, ranking controls), so readForm keeps them.
-  const OUTSIDE_FORM = ["includeInsurance", "homeMode","view", "rankMode", "rankBy", "combine", "onlyFavs", "hideVisited"];
+  const OUTSIDE_FORM = ["includeInsurance", "homeMode","view", "rankMode", "rankBy", "onlyFavs", "hideVisited"];
 
   function writeForm() {
     for (const key of FIELDS) $(key).value = settings[key];
@@ -974,7 +972,6 @@
     }
   }
   const freshSince = R.freshSince(data.fetched_at, data.tracking_since);
-  const rankKey = () => (settings.rankBy === "favourites" ? "trips" : settings.rankBy);
 
   // Why a ranking can't be used right now, or "" when it can.
   function rankUnavailable(key) {
@@ -982,7 +979,6 @@
     if (!m) return "";
     if (m.types && !m.types.includes(settings.tripType)) return tr("rank.why.roundOnly");
     if (!m.modes.includes(settings.rankMode)) return tr("rank.why.destinationsOnly");
-    if (m.needs === "routes" && !routeData) return tr("rank.why.routes");
     if (m.needs === "climate" && !climateData) return tr("rank.why.weather");
     if (m.needs === "tracking" && !freshSince) return tr("rank.why.tracking");
     return "";
@@ -991,41 +987,31 @@
   function fillRankControls() {
     for (const el of document.querySelectorAll('input[name="view"]')) el.checked = el.value === settings.view;
     for (const el of document.querySelectorAll('input[name="rankMode"]')) el.checked = el.value === settings.rankMode;
-    if (rankUnavailable(settings.rankBy)) settings.rankBy = "trips";
+    if (rankUnavailable(settings.rankBy)) settings.rankBy = DEFAULTS.rankBy;
 
     const option = (key, label) => {
       const why = rankUnavailable(key);
       return `<option value="${key}"${why ? " disabled" : ""}>${esc(label)}${why ? ` (${why})` : ""}</option>`;
     };
-    $("rankBy").innerHTML = [...Object.keys(R.METRICS), "favourites", "combined"].map((k) => option(k, metricLabel(k))).join("");
+    $("rankBy").innerHTML = RANK_CHOICES.map((k) => option(k, metricLabel(k))).join("");
     $("rankBy").value = settings.rankBy;
 
-    $("combineChips").hidden = settings.rankBy !== "combined";
-    $("combineChips").innerHTML = Object.keys(R.METRICS)
-      .filter((k) => !rankUnavailable(k))
-      .map((k) => `<label class="chip-check"><input type="checkbox" value="${k}"${settings.combine.includes(k) ? " checked" : ""}><span>${esc(metricLabel(k))}</span></label>`)
-      .join("");
     $("onlyFavs").checked = settings.onlyFavs;
     $("hideVisited").checked = settings.hideVisited;
   }
 
   function computeRanking() {
     if (!allTrips.length) return [];
-    if (rankUnavailable(settings.rankBy)) settings.rankBy = "trips";
-    const rows = R.rankStations(allTrips, { stations, facts }, {
+    if (rankUnavailable(settings.rankBy)) settings.rankBy = DEFAULTS.rankBy;
+    return R.rankStations(allTrips, { stations, facts }, {
       mode: settings.rankMode,
       tripType: settings.tripType,
-      by: rankKey(),
-      combine: settings.combine,
+      by: settings.rankBy,
       home: stations.get(settings.home),
       today,
       freshSince,
       climate: climateData,
     });
-    if (settings.rankBy === "favourites") {
-      rows.sort((a, b) => Number(personal.fav.has(b.id)) - Number(personal.fav.has(a.id)) || b.trips - a.trips);
-    }
-    return rows;
   }
 
   const visibleRankRows = () =>
@@ -1039,67 +1025,53 @@
     switch (key) {
       case "trips": return tr("count.trips", { n: v });
       case "stay": return v ? tr("count.days", { n: v }) : tr("value.sameDay");
-      case "pace": return tr("value.pace", { n: Math.round(v) });
       case "distance": return fmtKm(v);
-      case "countries": return tr("count.countries", { n: v });
-      case "scenic": return tr("count.points", { n: Math.round(v) });
+      case "warmth": return `${Math.round(v)} °C`;
       case "cost": return euros(v);
       case "fresh": return tr("value.fresh", { n: v });
       case "soonest": return v === 0 ? tr("value.today") : v === 1 ? tr("value.tomorrow") : tr("value.inDays", { n: v });
-      case "weather": // a score among the listed stations; the line below it gives the degrees, sun and rain
-      case "combined": return `${Math.round(v * 100)}/100`;
       default: return String(v);
     }
   }
 
+  // Averages over the months you would arrive in: "January", or "January – February" for several.
   function weatherText(row) {
-    const months = climateData && climateData.stations[String(row.id)];
-    if (!months || row.arrivalMonth === null) return "";
-    const w = months[row.arrivalMonth];
+    const { warmth, sun, dry } = row.values;
+    if ([warmth, sun, dry].includes(null)) return "";
+    const months = row.arrivalMonths;
+    const ends = months.length > 1 ? [months[0], months[months.length - 1]] : months;
     return tr("weather.arriving", {
-      month: monthName(row.arrivalMonth, "long"),
-      temp: Math.round(w.t),
-      sun: w.sun,
-      rain: tr("count.rainyDays", { n: Math.round(w.rain) }),
+      month: ends.map((m) => monthName(m, "long")).join(" – "),
+      temp: Math.round(warmth),
+      sun: Math.round(sun * 10) / 10,
+      rain: tr("count.rainyDays", { n: Math.round(dry) }),
       period: esc(climateData.period),
     });
+  }
+
+  // Price, temperature and distance: on every row, whatever the list is sorted by.
+  function basicsHtml(row) {
+    const { cost, warmth } = row.values;
+    const parts = [tr("rank.from", { price: euros(cost) })];
+    if (warmth !== null) parts.push(`${Math.round(warmth)} °C`);
+    if (settings.rankMode === "destinations") parts.push(tr("rank.away", { km: fmtKm(row.values.distance) }));
+    return `<p class="rank-basics">${parts.join(" · ")}</p>`;
   }
 
   // "A, B, C, D, +14 more" as plain text.
   const someNames = (names, max = 4) =>
     names.slice(0, max).join(", ") + (names.length > max ? `, ${tr("list.more", { n: names.length - max })}` : "");
 
-  function scenicText(t) {
-    const f = facts.get(t.id);
-    const parts = [
-      f.parks.length && tr("count.parks", { n: f.parks.length }),
-      f.unesco.length && tr("count.unesco", { n: f.unesco.length }),
-      f.coastKm && tr("scenic.coast", { km: fmtKm(f.coastKm) }),
-    ].filter(Boolean);
-    const names = [...f.parks, ...f.unesco];
-    const route = esc(routeText(t));
-    return (
-      (parts.length ? tr("scenic.on", { parts: parts.join(" · "), route }) : tr("scenic.none", { route })) +
-      (names.length ? `<span class="rank-names">${esc(someNames(names))}</span>` : "")
-    );
-  }
-
   // One line explaining the figure a station is ranked by.
   function detailHtml(row, key) {
     const f = (t) => facts.get(t.id);
     switch (key) {
-      case "scenic":
-        return row.best.scenic ? scenicText(row.best.scenic) : "";
-      case "countries":
-        return esc(f(row.best.countries).countries.map(countryName).join(" → "));
-      case "weather":
+      case "warmth":
         return weatherText(row);
       case "cost": {
         const t = row.best.cost;
         return tr("detail.cost", { price: euros(f(t).cost), route: esc(routeText(t)), days: tr("count.days", { n: t.totalDays }) });
       }
-      case "pace":
-        return tr("detail.pace", { n: Math.round(f(row.best.pace).kmPerDay), route: esc(routeText(row.best.pace)) });
       case "stay":
         return row.values.stay ? tr("detail.stay", { days: tr("count.days", { n: row.values.stay }) }) : tr("detail.staySameDay");
       case "fresh":
@@ -1108,14 +1080,6 @@
         return tr("detail.soonest", { date: fmtDay(row.dateList[0]) });
       case "distance":
         return tr("detail.distance", { km: fmtKm(row.values.distance), home: esc(stations.get(settings.home).name) });
-      case "combined":
-        return (
-          '<span class="rank-parts">' +
-          Object.entries(row.parts)
-            .map(([k, p]) => `<span class="part"><span>${esc(metricLabel(k))}</span><span class="part-bar"><i style="width:${Math.round(p * 100)}%"></i></span></span>`)
-            .join("") +
-          "</span>"
-        );
       default:
         return tr("detail.dates", { dates: someNames(row.dateList.map(fmtDay), 3) });
     }
@@ -1131,12 +1095,9 @@
   }
 
   function rankRowHtml(row, position) {
-    const key = rankKey();
+    const key = settings.rankBy;
     const fav = personal.fav.has(row.id);
     const been = personal.visited.has(row.id);
-    const away = settings.rankMode === "destinations"
-      ? ` · ${tr("rank.away", { km: fmtKm(M.haversineKm(stations.get(settings.home), stations.get(row.id))) })}`
-      : "";
     const favLabel = esc(tr("rank.favouriteOf", { name: row.name }));
     const beenLabel = esc(tr("rank.beenOf", { name: row.name }));
     return (
@@ -1144,7 +1105,8 @@
       `<span class="rank-no">${row.rank === null ? "–" : position}</span>` +
       '<div class="rank-main">' +
       `<h3>${esc(row.name)} <span class="rank-country">${esc(countryName(row.country))}</span></h3>` +
-      `<p class="rank-sub">${tr("count.departureDates", { n: row.values.dates })} · ${tripsText(row.trips)}${away}</p>` +
+      `<p class="rank-sub">${tr("count.departureDates", { n: row.values.dates })} · ${tripsText(row.trips)}</p>` +
+      basicsHtml(row) +
       `<p class="rank-detail">${detailHtml(row, key)}</p>` +
       dateStripHtml(row) +
       "</div>" +
@@ -1180,17 +1142,14 @@
       ? rows.map((r, i) => rankRowHtml(r, i + 1)).join("")
       : `<li class="empty">${empty}</li>`;
 
-    const key = rankKey();
     const credits = [];
-    if (key === "weather" || (key === "combined" && settings.combine.includes("weather"))) {
-      credits.push(tr("credit.weather", { link: OPEN_METEO }));
-    }
+    if (climateData && settings.rankMode === "destinations") credits.push(tr("credit.weather", { link: OPEN_METEO }));
     if (routeData) credits.push(tr("credit.routes", { link: OSRM }));
     $("rankCredits").innerHTML = credits.join("<br>");
   }
 
   function drawRankMarkers() {
-    const key = rankKey();
+    const key = settings.rankBy;
     visibleRankRows()
       .filter((r) => r.rank !== null)
       .forEach((row, i) => {
@@ -1250,7 +1209,6 @@
     if (set.has(id)) set.delete(id);
     else set.add(id);
     savePersonal();
-    if (settings.rankBy === "favourites") rankRows = computeRanking();
     renderRanking();
     drawBase();
   }
@@ -2284,10 +2242,6 @@
   }
   $("rankBy").addEventListener("change", () => {
     settings.rankBy = $("rankBy").value;
-    rerank();
-  });
-  $("combineChips").addEventListener("change", () => {
-    settings.combine = [...$("combineChips").querySelectorAll("input:checked")].map((el) => el.value);
     rerank();
   });
   for (const id of ["onlyFavs", "hideVisited"]) {

@@ -1,4 +1,4 @@
-// Station ranking: per-station figures from the trips that matching.js finds.
+// Station lists: per-station figures, sorted by one of them, from the trips that matching.js finds.
 // Works as a plain <script> in the browser (window.RallyRanking) and as a Node module (tests).
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./matching.js"));
@@ -9,28 +9,19 @@
   const ROAD_FACTOR = 1.25; // road km per straight-line km, when a route's real length isn't known
   const FRESH_DAYS = 7;
 
-  // What makes a route scenic, and how much each thing counts. Always shown with its parts.
-  const SCENIC_WEIGHTS = { park: 3, unesco: 2, coastKm: 1 / 20 };
-
   // better: which end of the scale wins. modes: which list it applies to. needs: extra data.
   // types: the kinds of trip it says something about (both when left out). A stay is the time
   // between two rallies, so it doesn't fit one-way trips.
+  // The order here is the order in the menu.
   const METRICS = {
+    cost: { label: "Cheapest trip", better: "low", modes: ["destinations", "starts"] },
+    warmth: { label: "Warmest", better: "high", modes: ["destinations"], needs: "climate" },
+    soonest: { label: "Departing soonest", better: "low", modes: ["destinations", "starts"] },
+    distance: { label: "Farthest from home", better: "high", modes: ["destinations"] },
     trips: { label: "Most trips", better: "high", modes: ["destinations", "starts"] },
     stay: { label: "Longest stay", better: "high", modes: ["destinations"], types: ["round"] },
-    pace: { label: "Most relaxed pace", better: "low", modes: ["destinations", "starts"] },
-    distance: { label: "Farthest from home", better: "high", modes: ["destinations"] },
-    countries: { label: "Most countries", better: "high", modes: ["destinations", "starts"] },
-    weather: { label: "Best weather", better: "high", modes: ["destinations"], needs: "climate" },
-    scenic: { label: "Most scenic route", better: "high", modes: ["destinations", "starts"], needs: "routes" },
-    cost: { label: "Cheapest trip", better: "low", modes: ["destinations", "starts"] },
     fresh: { label: "New this week", better: "high", modes: ["destinations", "starts"], needs: "tracking" },
-    soonest: { label: "Departing soonest", better: "low", modes: ["destinations", "starts"] },
   };
-
-  // Best weather is one figure made of three: how a station does on each of them among the listed
-  // stations (percentiles), averaged. The three stay in a row's values, to show what it is made of.
-  const WEATHER_PARTS = { warmth: "high", sun: "high", dry: "low" };
 
   // Route info is stored once per station pair, lower id first: roadsurfer's numbers in numeric order,
   // then Imoova's text ids ("imoova-12"). fetch_route_info.py orders them the same way.
@@ -91,11 +82,8 @@
     // feeLegs/feeDays: rallies paid with the rally fee and insurance; listed: those with a listed price.
     const costParts = { feeLegs: 0, feeDays: 0, listedLegs: 0, listedRent: 0 };
     const hasNormal = typeof ctx.costs.normalDayPrice === "number" && typeof ctx.costs.oneWayFee === "number";
-    let coastKm = 0;
     let measured = true;
     const countries = [];
-    const parks = new Map();
-    const unesco = new Map();
     const sites = new Map(); // id -> { kind, id, name, lat, lon }
     const legs = [];
     const addCountry = (code) => {
@@ -135,11 +123,8 @@
       const legCountries = info ? (idBefore(leg.from, leg.to) ? info.countries : [...info.countries].reverse()) : [];
       if (info) {
         legCountries.forEach(addCountry);
-        for (const [id, name] of info.parks) parks.set(id, name);
-        for (const [id, name] of info.unesco) unesco.set(id, name);
         addSites("park", info.parks);
         addSites("unesco", info.unesco);
-        coastKm += info.coastKm;
       } else {
         measured = false;
       }
@@ -176,20 +161,12 @@
       saving: hasNormal ? normalRent - rent : null,
       costPerDay: cost / Math.max(1, t.totalDays),
       countries,
-      parks: [...parks.values()],
-      unesco: [...unesco.values()],
-      coastKm,
-      scenic: measured
-        ? parks.size * SCENIC_WEIGHTS.park + unesco.size * SCENIC_WEIGHTS.unesco +
-          coastKm * SCENIC_WEIGHTS.coastKm
-        : null,
       measured,
     };
   }
 
   const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
   const minBy = (xs, f) => xs.reduce((best, x) => (best === null || f(x) < f(best) ? x : best), null);
-  const maxBy = (xs, f) => xs.reduce((best, x) => (best === null || f(x) > f(best) ? x : best), null);
 
   // Figures for one station from the trips that pass through (or start at) it.
   function stationRow(id, list, ctx, opts) {
@@ -210,14 +187,11 @@
       const end = t.legs[t.legs.length - 1];
       if (t.type === "oneway" && end.to === id) arrivals.push(end.return);
     }
-    const months = arrivals.map((d) => Number(d.slice(5, 7)) - 1);
+    const months = arrivals.sort().map((d) => Number(d.slice(5, 7)) - 1);
     const climate = opts.climate && opts.climate.stations[String(id)];
     const weather = (key) => (climate && months.length ? mean(months.map((m) => climate[m][key]).filter((v) => v !== null)) : null);
 
-    const scenicTrip = maxBy(list.filter((t) => facts(t).scenic !== null), (t) => facts(t).scenic);
-    const countryTrip = maxBy(list, (t) => facts(t).countries.length);
     const cheapTrip = minBy(list, (t) => facts(t).cost);
-    const relaxedTrip = minBy(list, (t) => facts(t).kmPerDay);
     const tracking = Boolean(opts.freshSince);
 
     return {
@@ -230,41 +204,25 @@
         dates: dates.length,
         trips: list.length,
         stay: applies("stay") ? stay : null,
-        pace: facts(relaxedTrip).kmPerDay,
         distance: opts.mode === "destinations" ? M.haversineKm(opts.home, station) : null,
-        countries: facts(countryTrip).countries.length,
         warmth: opts.mode === "destinations" ? weather("t") : null,
         sun: opts.mode === "destinations" ? weather("sun") : null,
         dry: opts.mode === "destinations" ? weather("rain") : null,
-        scenic: scenicTrip ? facts(scenicTrip).scenic : null,
         cost: facts(cheapTrip).cost,
         fresh: tracking ? list.filter((t) => t.legs.some((r) => r.first_seen && r.first_seen >= opts.freshSince)).length : null,
         soonest: M.daysBetween(opts.today, dates[0]),
       },
-      best: { scenic: scenicTrip, countries: countryTrip, cost: cheapTrip, pace: relaxedTrip },
-      arrivalMonth: months.length ? months.sort((a, b) => a - b)[Math.floor(months.length / 2)] : null,
+      best: { cost: cheapTrip },
+      arrivalMonths: [...new Set(months)], // 0-11, in the order you would arrive
     };
   }
 
-  // 1 for the best station on a metric, 0 for the worst; null when the metric has no value.
-  function percentiles(rows, key, better = METRICS[key].better) {
-    const valued = rows.filter((r) => r.values[key] !== null && r.values[key] !== undefined);
-    const sorted = [...valued].sort((a, b) => (better === "high" ? b.values[key] - a.values[key] : a.values[key] - b.values[key]));
-    const out = new Map();
-    sorted.forEach((r, i) => {
-      // Ties share the better position.
-      const first = sorted.findIndex((s) => s.values[key] === r.values[key]);
-      out.set(r.id, sorted.length === 1 ? 1 : 1 - first / (sorted.length - 1));
-    });
-    return out;
-  }
-
   /**
-   * Ranks stations by one metric, or by several combined.
+   * Sorts stations by one metric.
    * opts: { mode: "destinations" | "starts", tripType: "round" (default) | "oneway",
-   *         by: metric key | "combined", combine: [keys], home, today, freshSince, climate }
+   *         by: metric key, home, today, freshSince, climate }
    * ctx:  { stations, facts: Map trip id -> tripFacts }
-   * Returns rows best first, each with `rank`, `values` and, when combined, `parts` (key -> 0..1).
+   * Returns rows best first, each with `values` and `rank` (its position, null without a value).
    */
   function rankStations(trips, ctx, opts) {
     const groups = new Map();
@@ -277,27 +235,8 @@
     }
     const rows = [...groups].map(([id, list]) => stationRow(id, list, ctx, opts));
 
-    const weatherTables = Object.entries(WEATHER_PARTS).map(([key, better]) => percentiles(rows, key, better));
-    for (const r of rows) {
-      const parts = weatherTables.filter((table) => table.has(r.id)).map((table) => table.get(r.id));
-      r.values.weather = mean(parts);
-    }
-
-    let score;
-    if (opts.by === "combined") {
-      const keys = (opts.combine || []).filter((k) => metricApplies(k, opts.mode, opts.tripType));
-      const tables = keys.map((k) => [k, percentiles(rows, k)]);
-      for (const r of rows) {
-        r.parts = {};
-        for (const [k, table] of tables) if (table.has(r.id)) r.parts[k] = table.get(r.id);
-        const parts = Object.values(r.parts);
-        r.values.combined = parts.length ? parts.reduce((s, x) => s + x, 0) / parts.length : null;
-      }
-      score = (r) => r.values.combined;
-    } else {
-      const better = METRICS[opts.by].better;
-      score = (r) => (r.values[opts.by] === null ? null : better === "high" ? r.values[opts.by] : -r.values[opts.by]);
-    }
+    const { better } = METRICS[opts.by];
+    const score = (r) => (r.values[opts.by] === null ? null : better === "high" ? r.values[opts.by] : -r.values[opts.by]);
 
     rows.sort((a, b) => {
       const sa = score(a);
@@ -328,7 +267,7 @@
   }
 
   return {
-    METRICS, SCENIC_WEIGHTS, FRESH_DAYS, routeKey, metricApplies, stopsOf, oneWayFees, tripFacts, rankStations, percentiles,
+    METRICS, FRESH_DAYS, routeKey, metricApplies, stopsOf, oneWayFees, tripFacts, rankStations,
     freshSince, weatherFor,
   };
 });
