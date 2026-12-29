@@ -63,9 +63,22 @@ def company(offer):
     return BRANDS.get(stem) or stem.removesuffix("Logo") or None
 
 
+def slim_vehicle(a):
+    """The van of an offer's attributes: {"name": "Family Finca", "base": "VW Grand California 600", "seats": 4, "beds": 4}.
+    The model comes with the van it is built on ("VW Grand California 600 - VW Crafter 2"), which is cut off."""
+    name = a.get("vehicle_category_name") or a.get("make") or ""
+    vehicle = {
+        "name": name.title() if name.isupper() and " " in name else name,  # "FAMILY FINCA", but not "VW"
+        "base": (a.get("model") or "").split(" - ")[0].strip(),
+        "seats": a.get("seats"),
+        "beds": a.get("sleeping"),
+    }
+    return {k: v for k, v in vehicle.items() if v}
+
+
 def to_rallies(offers, prices):
     """One rally per camper offer. The same route and window listed twice (two vans) is kept once,
-    the cheaper one.
+    the cheaper one. When both cost the same, the rally lists both vans.
 
     prices: the API's amounts by id, {"12900-EUR": {"amount_minor_units": 12900, "currency": "EUR"}}.
     price is the listed rent for the included days (fuel, extra days and extra km not included).
@@ -90,10 +103,16 @@ def to_rallies(offers, prices):
         supplier = company(o)
         if supplier:
             rally["supplier"] = supplier
+        vehicle = slim_vehicle(a)
+        if vehicle:
+            rally["vehicles"] = [vehicle]
         key = (rally["from"], rally["to"], rally["pickup"], rally["return"])
         known = best.get(key)
         if not known or rally.get("price", float("inf")) < known.get("price", float("inf")):
             best[key] = rally
+        elif rally.get("price") == known.get("price") and rally.get("supplier") == known.get("supplier"):
+            if vehicle and vehicle not in known.get("vehicles", []):
+                known["vehicles"] = known.get("vehicles", []) + [vehicle]
     return list(best.values())
 
 

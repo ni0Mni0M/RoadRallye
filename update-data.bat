@@ -1,5 +1,6 @@
 @echo off
-rem Downloads the current roadsurfer rallies and Imoova and Movacar relocations into web\data (takes about 6-7 minutes),
+rem Downloads the current roadsurfer rallies and Imoova and Movacar relocations into web\data (takes about 6-7 minutes,
+rem plus a minute for every 60 new roadsurfer rallies, whose vans are looked up one by one),
 rem then the route and weather data the destinations ranking needs.
 rem Pass /nopause when running it from Task Scheduler.
 cd /d "%~dp0"

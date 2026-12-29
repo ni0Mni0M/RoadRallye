@@ -12,6 +12,8 @@ them on a web page with a map that animates each trip. There are two kinds of tr
 
 1. **Get fresh data:** double-click `update-data.bat`. It downloads every current rally
    (about 6–7 minutes, a few hundred small requests at a slow pace) into `web/data/`.
+   The first run also looks up the van of every roadsurfer rally, which takes about 30 minutes more;
+   later runs only do that for new rallies.
    `python scraper\fetch_rallies.py --source imoova` updates only one source (seconds for Imoova).
 2. **Open the site:** double-click `open-site.bat`. It starts a small local web server and opens
    <http://localhost:8765>. Close the black window to stop it.
@@ -67,6 +69,7 @@ that opens the provider's booking page for exactly that rally. Settings are reme
 | Dates | Fixed pickup and return day | Pick up on any day of a window, then a number of free days. Each possible pickup day is listed as its own rally, returned when the free days end. Extra paid days are not shown | Earliest pickup and latest return day, like a rally. How many of those days the price includes is only shown on Movacar |
 | Places | Stations with exact addresses | City centres; the depot address comes with the booking | Stations with exact addresses |
 | Price | Not in the data (usually from €129) | Shown on each leg: booking fee plus the daily rate for the free days. Fuel, bond and extra days come on top. US offers are listed in US$ and shown in euros at the ECB rate of the update day ("≈ €91"); the listed price is in the tooltip | Shown on each leg: €1 for the short ones, €99 or €129 for longer ones. Fuel, extra days and extra km come on top |
+| Vehicle | Name, type, base vehicle, seats and beds. Some rallies offer a choice of vans | Name only | Name, model, seats and beds |
 | Coverage today | Europe and North America | Europe (few offers outside spring and autumn, none from Germany in November) and the USA | Europe, about five weeks ahead |
 
 Most Movacar offers are rallies roadsurfer lists itself. Those are dropped (same days, both ends
@@ -80,6 +83,10 @@ Each Imoova leg names the rental company whose van it is, e.g. "Imoova (Indie Ca
 Imoova offers are Indie Campers' (about 9 in 10 in November 2026). roadsurfer USA also lists vans on
 Imoova. When roadsurfer has a rally on the same route around the same days, only the rally is kept;
 the others are shown as "Imoova (roadsurfer van)".
+
+Under each leg stands the van you'd drive, e.g. "Road House · panel van · Peugeot / Fiat · 4 seats,
+4 beds". For roadsurfer it is the one offered when the rally first showed up: if that van gets booked
+and another is still free, the Book link shows the current one.
 
 Each trip card also shows an estimated cost (roadsurfer's rally fee and insurance or Imoova's or Movacar's
 listed price, plus diesel for the van), the
@@ -216,7 +223,8 @@ The rules for this are in `CLAUDE.md`.
   rally first appeared (`first_seen`), for "New this week".
   - `scraper/roadsurfer.py` calls the JSON endpoints behind `booking.roadsurfer.com/rally`: the
     station list, each station's rally destinations, and each route's date windows. Each request
-    needs an `X-Requested-Alias` header naming the endpoint.
+    needs an `X-Requested-Alias` header naming the endpoint. The van comes from the search behind
+    the booking page, one request per rally, so only rallies without one yet are looked up.
   - `scraper/imoova.py` asks the GraphQL API behind `imoova.com/deals` for every bookable
     relocation in Europe and the USA (a handful of requests), with the rental company of each.
   - `scraper/movacar.py` asks the JSON API behind `movacar.com/offers` for the camper offers from
@@ -243,8 +251,7 @@ The rules for this are in `CLAUDE.md`.
 - `web/vendor/leaflet/` is Leaflet 1.9.4 (the map library, BSD-2-Clause, see its `LICENSE`),
   served with the site instead of from a CDN.
 
-All three are internal APIs, not documented ones, so they can change without notice. Vehicle details
-are only shown on the providers' booking pages.
+All three are internal APIs, not documented ones, so they can change without notice.
 
 ## Tests
 
